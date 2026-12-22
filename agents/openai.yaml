@@ -1,0 +1,4 @@
+interface:
+  display_name: "陈少 · 智能软件下载安装"
+  short_description: "识别操作系统、处理器和安装位置，帮助选择合适的官方安装包。"
+  default_prompt: "请使用 $smart-software-installer。只检测当前系统和处理器架构，不下载或安装任何软件。"

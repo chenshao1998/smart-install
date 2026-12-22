@@ -43,9 +43,9 @@ install_app_bundle() {
   local dest_app="/Applications/$app_name"
 
   echo "Installing $app_name to /Applications/ ..."
-  if [[ -d "$dest_app" ]]; then
-    echo "Existing version found at $dest_app, replacing..."
-    rm -rf "$dest_app"
+  if [[ -e "$dest_app" || -L "$dest_app" ]]; then
+    echo "[STOP] Existing application at $dest_app. Back up before upgrading."
+    exit 2
   fi
   ditto "$src_app" "$dest_app"
   INSTALLED_APP="$dest_app"
@@ -66,7 +66,7 @@ install_pkg_file() {
 case "$EXT_LOWER" in
   dmg)
     echo "Mounting DMG: $INSTALLER_PATH ..."
-    ATTACH_OUT="$(yes | hdiutil attach "$INSTALLER_PATH" -nobrowse -plist 2>/dev/null || hdiutil attach "$INSTALLER_PATH" -nobrowse)"
+    ATTACH_OUT="$(hdiutil attach "$INSTALLER_PATH" -readonly -nobrowse -plist </dev/null)"
     MOUNT_POINT="$(echo "$ATTACH_OUT" | awk '/<key>mount-point<\/key>/{getline; gsub(/.*<string>|<\/string>.*/, ""); print; exit}')"
     if [[ -z "$MOUNT_POINT" ]]; then
       MOUNT_POINT="$(echo "$ATTACH_OUT" | grep -oE '/Volumes/.*' | tail -n 1)"

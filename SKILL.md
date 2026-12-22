@@ -7,6 +7,8 @@ description: >-
   avoiding C: drive), verify installation success, and delete the installer files afterward.
   Use this skill whenever the user shares a software webpage/URL and asks to download, install,
   or set up that software on their computer.
+metadata:
+  version: "1.0.0"
 ---
 
 # Smart Software Installer
@@ -20,7 +22,8 @@ description: >-
    - **macOS**：直接安装到 `/Applications`（CLI 工具安装到 `/usr/local/bin` 或 `~/.local/bin`）。
    - **Windows**：**默认禁止安装到 C 盘**，优先安装到 `D:\Software\<软件名>`（临时安装包也优先放到 `D:\Temp\_agent_installer_tmp`）。若本机无 D 盘，先检查其他非 C 盘（如 E 盘）；若仅有 C 盘，必须先告知用户并获准后再安装。
 3. **验证成功后再清理**：必须先确认软件已正确安装并可定位主程序，再删除安装包与临时目录；如果安装失败，保留安装包和日志以便排查。
-4. **安全底线**：只从用户提供的页面或官方可信源下载；遇到登录、付费、人机验证（CAPTCHA）或管理员提权需求时，暂停并请用户处理，绝不绕过安全机制。
+4. 安装前确认官方来源及签名，检查发布方提供的校验值。已有安装或配置先备份并获得覆盖授权。严禁代替用户接受许可条款。
+5. **安全底线**：只从用户提供的页面或官方可信源下载；遇到登录、付费、人机验证（CAPTCHA）或管理员提权需求时，暂停并请用户处理，绝不绕过安全机制。
 
 ---
 
@@ -36,7 +39,7 @@ description: >-
   ```
 - **Windows (PowerShell)**：
   ```powershell
-  powershell -ExecutionPolicy Bypass -File ./scripts/detect_env.ps1
+  powershell -File ./scripts/detect_env.ps1
   ```
 
 记录以下关键信息：
@@ -96,7 +99,7 @@ bash ./scripts/install_mac.sh "<安装包绝对路径>"
 ```
 
 脚本执行逻辑：
-- **`.dmg`**：静默挂载（兼容带 EULA 协议的镜像）→ 将 `.app` 用 `ditto` 复制到 `/Applications/`（或安装其中的 `.pkg`）→ 卸载镜像卷。
+- **`.dmg`**：只读挂载（遇到许可协议请用户处理）→ 遇到已有应用先停下，确认退出并做好备份再升级。将 `.app` 用 `ditto` 复制到 `/Applications/`（或安装其中的 `.pkg`）→ 卸载镜像卷。
 - **`.zip`**：解压到临时目录 → 将 `.app` 复制到 `/Applications/`。
 - **`.pkg`**：尝试用户级或系统级安装（若需 `sudo` 管理员权限，先提示用户授权）。
 - **验证**：检查 `/Applications/<AppName>.app` 存在且能读取 `Info.plist` 版本号。
@@ -109,7 +112,7 @@ bash ./scripts/install_mac.sh "<安装包绝对路径>"
 使用辅助脚本完成安装、验证与清理（支持 `.zip`、`.msi`、Inno Setup `.exe`、NSIS `.exe`）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File ./scripts/install_win.ps1 `
+powershell -File ./scripts/install_win.ps1 `
   -InstallerPath "<安装包绝对路径>" `
   -AppName "<软件英文目录名>" `
   -InstallRoot "D:\Software"
